@@ -1,7 +1,7 @@
 import type { Types } from 'mongoose';
 
-export type MessageRole = 'user' | 'operator';
-export type MessageSource = 'web' | 'telegram';
+export type MessageRole = 'user' | 'operator' | 'assistant';
+export type MessageSource = 'web' | 'telegram' | 'ai';
 export type TelegramLinkType = 'text' | 'photo' | 'document';
 
 export interface TelegramMessageEntity {
@@ -14,6 +14,7 @@ export type AttachmentSource = 'web' | 'telegram';
 
 export interface AuthContext {
   externalUserId: string;
+  token: string;
 }
 
 export interface MessageMetaDto {
@@ -56,6 +57,14 @@ export interface CreateMessageBody {
   text?: string;
   attachmentIds?: string[];
   context?: Record<string, unknown>;
+  aiMode?: boolean;
+}
+
+export interface ApprovalDto {
+  id: string;
+  summary: string;
+  status: string;
+  createdAt: string;
 }
 
 export interface TelegramUser {

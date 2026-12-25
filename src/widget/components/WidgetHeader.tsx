@@ -6,9 +6,15 @@ const { Header } = Layout;
 
 interface WidgetHeaderProps {
   onClose: () => void;
+  aiMode: boolean;
+  onToggleAiMode: () => void;
 }
 
-export const WidgetHeader: React.FC<WidgetHeaderProps> = ({ onClose }) => {
+export const WidgetHeader: React.FC<WidgetHeaderProps> = ({
+  onClose,
+  aiMode,
+  onToggleAiMode,
+}) => {
   return (
     <Header
       style={{
@@ -22,7 +28,23 @@ export const WidgetHeader: React.FC<WidgetHeaderProps> = ({ onClose }) => {
         justifyContent: 'space-between',
       }}
     >
-      <span style={{ fontWeight: 600, fontSize: 16 }}>Техподдержка</span>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
+        <span style={{ fontWeight: 600, fontSize: 16 }}>Техподдержка</span>
+        <span
+          onDoubleClick={onToggleAiMode}
+          title="AI-режим (двойной клик)"
+          style={{
+            fontSize: 11,
+            letterSpacing: 0.4,
+            color: aiMode ? '#1677ff' : '#bfbfbf',
+            fontWeight: aiMode ? 600 : 400,
+            userSelect: 'none',
+            cursor: 'default',
+          }}
+        >
+          AI
+        </span>
+      </div>
       <Button
         type="text"
         icon={<CloseOutlined />}

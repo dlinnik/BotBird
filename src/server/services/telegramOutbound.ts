@@ -52,6 +52,66 @@ function buildTelegramPayload(
   return { text, entities };
 }
 
+const ASSISTANT_DISPLAY_NAME = 'AI-ассистент';
+const TELEGRAM_TEXT_LIMIT = 3800;
+
+function splitTelegramText(text: string, limit = TELEGRAM_TEXT_LIMIT): string[] {
+  if (text.length <= limit) return [text];
+  const chunks: string[] = [];
+  let rest = text;
+  while (rest.length > limit) {
+    let cut = rest.lastIndexOf('\n', limit);
+    if (cut < limit * 0.5) cut = limit;
+    chunks.push(rest.slice(0, cut).trimEnd());
+    rest = rest.slice(cut).trimStart();
+  }
+  if (rest) chunks.push(rest);
+  return chunks;
+}
+
+export async function forwardAssistantMessageToTelegram(
+  conversation: IConversation,
+  message: IMessage
+): Promise<void> {
+  if (!telegram.isTelegramConfigured()) return;
+
+  const chatId = config.telegram.groupId;
+  const body = message.text || '(пустое сообщение)';
+  const chunks = splitTelegramText(body);
+
+  for (let i = 0; i < chunks.length; i++) {
+    const chunk = chunks[i] ?? '';
+    let text: string;
+    const entities: TelegramMessageEntity[] = [];
+    if (i === 0) {
+      text = `${HEADER_PREFIX}${ASSISTANT_DISPLAY_NAME}`;
+      entities.push({
+        type: 'bold',
+        offset: HEADER_PREFIX.length,
+        length: ASSISTANT_DISPLAY_NAME.length,
+      });
+      text += `\n\n${chunk}`;
+    } else {
+      text = `${HEADER_PREFIX}${ASSISTANT_DISPLAY_NAME}\n\n${chunk}`;
+      entities.push({
+        type: 'bold',
+        offset: HEADER_PREFIX.length,
+        length: ASSISTANT_DISPLAY_NAME.length,
+      });
+    }
+
+    const tgMsg = await telegram.sendTextMessage(chatId, text, undefined, undefined, entities);
+    await TelegramLink.create({
+      appId: conversation.appId,
+      conversationId: conversation._id,
+      birdbotMessageId: message._id,
+      telegramChatId: String(tgMsg.chat.id),
+      telegramMessageId: tgMsg.message_id,
+      linkType: 'text',
+    });
+  }
+}
+
 export async function forwardUserMessageToTelegram(
   conversation: IConversation,
   message: IMessage,

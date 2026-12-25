@@ -1,12 +1,15 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Empty, Result, Spin } from 'antd';
-import type { ListState, MessageDto, PendingMessage } from '../types';
+import type { ApprovalDto, ListState, MessageDto, PendingMessage } from '../types';
+import { ApprovalBox } from './ApprovalBox';
 import { MessageItem } from './MessageItem';
 
 interface MessageListProps {
   state: ListState;
   messages: MessageDto[];
   pending: PendingMessage | null;
+  approval: ApprovalDto | null;
+  onApprovalDecision: (decision: 'approve' | 'decline') => Promise<void>;
   token: string;
   panelOpen: boolean;
   onRetry: () => void;
@@ -20,6 +23,8 @@ export const MessageList: React.FC<MessageListProps> = ({
   state,
   messages,
   pending,
+  approval,
+  onApprovalDecision,
   token,
   panelOpen,
   onRetry,
@@ -48,7 +53,7 @@ export const MessageList: React.FC<MessageListProps> = ({
     if (state === 'ready' && isAtBottomRef.current) {
       scrollToBottom();
     }
-  }, [messages.length, pending, state, scrollToBottom]);
+  }, [messages.length, pending, approval, state, scrollToBottom]);
 
   useEffect(() => {
     if (!onNewMessagesBadge || !panelOpen) return;
@@ -111,6 +116,7 @@ export const MessageList: React.FC<MessageListProps> = ({
         {messages.map((msg) => (
           <MessageItem key={msg.id} message={msg} token={token} />
         ))}
+        {approval && <ApprovalBox approval={approval} onDecision={onApprovalDecision} />}
         {pending && <MessageItem message={pending} token={token} isPending />}
       </div>
       {showBadge && (

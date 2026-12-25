@@ -11,6 +11,8 @@ import {
   loadAttachmentsForMessages,
 } from '../services/conversationService.js';
 import { forwardUserMessageToTelegram } from '../services/telegramOutbound.js';
+import { scheduleAgentRun } from '../services/agentService.js';
+import { getPendingApproval } from '../services/approvalService.js';
 import type { CreateMessageBody } from '../types.js';
 import { toAttachmentDto, toMessageDto } from '../utils/serializers.js';
 import { extractLinkUrl } from '../utils/extractLinkUrl.js';
@@ -54,7 +56,8 @@ router.get('/', async (req, res, next) => {
       .exec();
 
     const dtos = await buildMessageDtos(messages.reverse());
-    res.json({ messages: dtos });
+    const approval = await getPendingApproval(conversation._id);
+    res.json({ messages: dtos, approval });
   } catch (err) {
     next(err);
   }
@@ -68,7 +71,7 @@ router.get('/poll', async (req, res, next) => {
     const conversation = await getOrCreateConversation(auth);
     const filter: Record<string, unknown> = {
       conversationId: conversation._id,
-      role: 'operator',
+      role: { $in: ['operator', 'assistant'] },
     };
 
     if (since && Types.ObjectId.isValid(since)) {
@@ -83,7 +86,8 @@ router.get('/poll', async (req, res, next) => {
 
     const messages = await Message.find(filter).sort({ createdAt: 1 }).exec();
     const dtos = await buildMessageDtos(messages);
-    res.json({ messages: dtos });
+    const approval = await getPendingApproval(conversation._id);
+    res.json({ messages: dtos, approval });
   } catch (err) {
     next(err);
   }
@@ -155,6 +159,13 @@ router.post('/', messageRateLimit, async (req, res, next) => {
       await forwardUserMessageToTelegram(conversation, message, attachments);
     } catch (err) {
       console.error('[Telegram] Failed to forward message:', err instanceof Error ? err.message : err);
+    }
+
+    if (body.aiMode === true) {
+      scheduleAgentRun({
+        conversationId: conversation._id,
+        token: auth.token,
+      });
     }
 
     const dto = toMessageDto(message, attachments.map(toAttachmentDto));

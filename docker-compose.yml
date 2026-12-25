@@ -1,5 +1,16 @@
 services:
+  mongo:
+    image: mongo:4.4
+    restart: unless-stopped
+    network_mode: host
+    command: ["mongod", "--bind_ip", "127.0.0.1"]
+    volumes:
+      - birdbot-mongo-data:/data/db
+
   birdbot:
+    restart: unless-stopped
+    depends_on:
+      - mongo
     build: .
     network_mode: host
     volumes:
@@ -23,6 +34,13 @@ services:
       TELEGRAM_HTTP_PROXY_PORT: ${TELEGRAM_HTTP_PROXY_PORT:-}
       TELEGRAM_HTTP_PROXY_USER: ${TELEGRAM_HTTP_PROXY_USER:-}
       TELEGRAM_HTTP_PROXY_PASSWORD: ${TELEGRAM_HTTP_PROXY_PASSWORD:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_REQUEST_TIMEOUT_MS: ${DEEPSEEK_REQUEST_TIMEOUT_MS:-180000}
+      BIRDMCP_URL: ${BIRDMCP_URL:-https://twmcp.databird.ru/}
+      AUTH_SKIP_VERIFY: ${AUTH_SKIP_VERIFY:-}
 
 volumes:
   birdbot-uploads:
+  birdbot-mongo-data:

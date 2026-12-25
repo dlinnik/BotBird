@@ -1,4 +1,4 @@
-import type { AttachmentDto, MessageDto } from '../types';
+import type { ApprovalDto, AttachmentDto, MessageDto } from '../types';
 
 const API_BASE = import.meta.env.VITE_API_URL ?? '/api/v1';
 
@@ -59,27 +59,49 @@ export async function patchConversation(
   });
 }
 
-export async function fetchMessages(token: string): Promise<MessageDto[]> {
-  const data = await request<{ messages: MessageDto[] }>('/conversation/messages', token);
-  return data.messages;
+export async function fetchMessages(
+  token: string
+): Promise<{ messages: MessageDto[]; approval: ApprovalDto | null }> {
+  return request<{ messages: MessageDto[]; approval: ApprovalDto | null }>(
+    '/conversation/messages',
+    token
+  );
 }
 
-export async function pollMessages(token: string, since?: string): Promise<MessageDto[]> {
+export async function pollMessages(
+  token: string,
+  since?: string
+): Promise<{ messages: MessageDto[]; approval: ApprovalDto | null }> {
   const qs = since ? `?since=${encodeURIComponent(since)}` : '';
-  const data = await request<{ messages: MessageDto[] }>(
+  return request<{ messages: MessageDto[]; approval: ApprovalDto | null }>(
     `/conversation/messages/poll${qs}`,
     token
   );
-  return data.messages;
 }
 
 export async function sendMessage(
   token: string,
-  payload: { text: string; attachmentIds: string[]; context: Record<string, unknown> }
+  payload: {
+    text: string;
+    attachmentIds: string[];
+    context: Record<string, unknown>;
+    aiMode?: boolean;
+  }
 ): Promise<MessageDto> {
   return request<MessageDto>('/conversation/messages', token, {
     method: 'POST',
     body: JSON.stringify(payload),
+  });
+}
+
+export async function submitApproval(
+  token: string,
+  id: string,
+  decision: 'approve' | 'decline'
+): Promise<void> {
+  await request<void>(`/conversation/approvals/${encodeURIComponent(id)}`, token, {
+    method: 'POST',
+    body: JSON.stringify({ decision }),
   });
 }
 

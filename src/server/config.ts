@@ -94,6 +94,15 @@ export interface AppConfig {
     requestTimeoutMs: number;
     retryCount: number;
   };
+  deepseek: {
+    apiKey: string;
+    model: string;
+    baseUrl: string;
+    requestTimeoutMs: number;
+  };
+  birdmcp: {
+    url: string;
+  };
 }
 
 export const config: AppConfig = {
@@ -127,4 +136,13 @@ export const config: AppConfig = {
       retryCount: parseInt(process.env.TELEGRAM_RETRY_COUNT ?? '3', 10),
     };
   })(),
+  deepseek: {
+    apiKey: process.env.DEEPSEEK_API_KEY ?? '',
+    model: process.env.DEEPSEEK_MODEL ?? 'deepseek-flash',
+    baseUrl: (process.env.DEEPSEEK_BASE_URL ?? 'https://api.deepseek.com').replace(/\/$/, ''),
+    requestTimeoutMs: parseInt(process.env.DEEPSEEK_REQUEST_TIMEOUT_MS ?? '180000', 10),
+  },
+  birdmcp: {
+    url: (process.env.BIRDMCP_URL ?? 'https://twmcp.databird.ru/').replace(/\/?$/, '/'),
+  },
 };

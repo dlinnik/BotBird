@@ -44,7 +44,7 @@ function isPendingMessage(msg: MessageDto | PendingMessage): msg is PendingMessa
 
 function getAgentLabel(message: MessageDto): string {
   if (message.role === 'assistant') {
-    return 'Ассистент';
+    return 'AI-ассистент';
   }
   return 'Техподдержка';
 }

@@ -8,10 +8,17 @@ export interface AttachmentDto {
 }
 
 export interface MessageMetaDto {
-  source?: 'web' | 'telegram';
+  source?: 'web' | 'telegram' | 'ai';
   replyToMessageId?: string;
   operatorName?: string;
   operatorUsername?: string;
+}
+
+export interface ApprovalDto {
+  id: string;
+  summary: string;
+  status: string;
+  createdAt: string;
 }
 
 export interface MessageDto {

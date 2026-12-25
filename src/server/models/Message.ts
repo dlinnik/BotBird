@@ -25,13 +25,13 @@ export interface IMessage extends Document {
 const messageSchema = new Schema<IMessage>(
   {
     conversationId: { type: Schema.Types.ObjectId, ref: 'Conversation', required: true },
-    role: { type: String, enum: ['user', 'operator'], required: true },
+    role: { type: String, enum: ['user', 'operator', 'assistant'], required: true },
     text: { type: String, default: '' },
     attachmentIds: [{ type: Schema.Types.ObjectId, ref: 'Attachment' }],
     linkUrl: { type: String, default: null },
     context: { type: Schema.Types.Mixed },
     meta: {
-      source: { type: String, enum: ['web', 'telegram'] },
+      source: { type: String, enum: ['web', 'telegram', 'ai'] },
       telegramMessageId: Number,
       replyToTelegramMessageId: Number,
       replyToMessageId: Schema.Types.ObjectId,

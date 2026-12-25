@@ -71,5 +71,8 @@ docker compose up --build
 | `DEMO_JWT` | JWT для страницы `/demo/` | — |
 | `TELEGRAM_BOT_TOKEN` | Токен бота | — |
 | `TELEGRAM_GROUP_ID` | ID группы поддержки | — |
+| `DEEPSEEK_API_KEY` | Ключ DeepSeek для AI-режима | — |
+| `DEEPSEEK_MODEL` | Модель DeepSeek | `deepseek-flash` |
+| `BIRDMCP_URL` | URL BirdMCP | `https://twmcp.databird.ru/` |
 
 Полный список: `.env.example`.

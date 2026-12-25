@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Layout } from 'antd';
-import type { ListState, MessageDto, PendingMessage, WidgetAuth } from '../types';
+import type { ApprovalDto, ListState, MessageDto, PendingMessage, WidgetAuth } from '../types';
 import {
   fetchMessages,
   patchConversation,
   pollMessages,
   sendMessage,
+  submitApproval,
 } from '../api/client';
 import { WidgetHeader } from './WidgetHeader';
 import { MessageList } from './MessageList';
@@ -17,6 +18,15 @@ import {
 import { notifyHostUnread } from '../utils/notifyHostUnread';
 
 const POLL_INTERVAL_MS = 8000;
+const AI_MODE_STORAGE_KEY = 'birdbot.aiMode';
+
+function readAiMode(): boolean {
+  try {
+    return localStorage.getItem(AI_MODE_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 interface WidgetShellProps {
   auth: WidgetAuth;
@@ -27,6 +37,8 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({ auth, panelOpen }) => 
   const [listState, setListState] = useState<ListState>('loading');
   const [messages, setMessages] = useState<MessageDto[]>([]);
   const [pending, setPending] = useState<PendingMessage | null>(null);
+  const [approval, setApproval] = useState<ApprovalDto | null>(null);
+  const [aiMode, setAiMode] = useState<boolean>(() => readAiMode());
   const [sendError, setSendError] = useState<string | null>(null);
   const [newPollFlag, setNewPollFlag] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -42,8 +54,9 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({ auth, panelOpen }) => 
     try {
       await patchConversation(token, contextRef.current);
       const data = await fetchMessages(token);
-      setMessages(data);
-      setListState(data.length === 0 ? 'empty' : 'ready');
+      setMessages(data.messages);
+      setApproval(data.approval);
+      setListState(data.messages.length === 0 ? 'empty' : 'ready');
     } catch {
       setListState('error');
     }
@@ -67,9 +80,11 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({ auth, panelOpen }) => 
     const interval = setInterval(async () => {
       try {
         const lastId = messages.length > 0 ? messages[messages.length - 1]?.id : undefined;
-        const newMsgs = await pollMessages(token, lastId);
+        const data = await pollMessages(token, lastId);
+        const newMsgs = data.messages;
+        setApproval(data.approval);
         if (newMsgs.length > 0) {
-          const incoming = newMsgs.filter((m) => m.role === 'operator');
+          const incoming = newMsgs.filter((m) => m.role === 'operator' || m.role === 'assistant');
           if (incoming.length > 0) {
             void playIncomingMessageSound();
             if (!panelOpenRef.current) {
@@ -107,6 +122,7 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({ auth, panelOpen }) => 
         text,
         attachmentIds,
         context: contextRef.current,
+        aiMode,
       });
       setPending(null);
       setMessages((prev) => [...prev, created]);
@@ -124,14 +140,42 @@ export const WidgetShell: React.FC<WidgetShellProps> = ({ auth, panelOpen }) => 
     }
   };
 
+  const handleToggleAiMode = (): void => {
+    setAiMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(AI_MODE_STORAGE_KEY, next ? '1' : '0');
+      } catch {
+        /* ignore storage errors */
+      }
+      return next;
+    });
+  };
+
+  const handleApprovalDecision = async (decision: 'approve' | 'decline'): Promise<void> => {
+    if (!approval) return;
+    try {
+      await submitApproval(token, approval.id, decision);
+      setApproval(null);
+    } catch {
+      /* keep the box; poll will refresh state */
+    }
+  };
+
   return (
     <Layout style={{ height: '100vh', background: '#fff' }}>
-      <WidgetHeader onClose={handleClose} />
+      <WidgetHeader
+        onClose={handleClose}
+        aiMode={aiMode}
+        onToggleAiMode={handleToggleAiMode}
+      />
       <Layout.Content style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
         <MessageList
           state={listState}
           messages={messages}
           pending={pending}
+          approval={approval}
+          onApprovalDecision={handleApprovalDecision}
           token={token}
           panelOpen={panelOpen}
           onRetry={() => void loadMessages()}
